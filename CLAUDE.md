@@ -141,6 +141,7 @@ A feature (plugin, Custom API, AI task, flow, table) is done only when, in the s
 1. Commit all code; run `tools/sync-solution.ps1` and review the diff.
 2. Check custom tables for an orphaned system `transactioncurrencyid` still referenced by a view (breaks managed import on a clean org).
 3. Export managed Core and Integrations once; run `tools/release-smoke.ps1 -GatewayAppId <app id>` against a freshly created or reset disposable environment. It must end with 0 errors in the diagnose and 0 failed steps in the least-privilege check of the "OpenTavu Gateway" role (run as the application user of that app, which holds only that role). `-SkipRoleCheck` is never used for a release.
+   Never keep a local process waiting on a long import (a local run was killed for low memory twice). Start each import asynchronously on the server, check its progress with short single calls a few minutes apart, and once the import has succeeded run `release-smoke.ps1` with `-SkipImport`.
 4. Upload to the GitHub release the exact zips the smoke test imported (rename them, never re-export). Bump a solution's version before exporting it whenever it changed; never ship a lower version than the previous release.
 5. Update release notes, `docs/installation.md` asset names (they must match the uploaded files exactly), README and VISION.
 
