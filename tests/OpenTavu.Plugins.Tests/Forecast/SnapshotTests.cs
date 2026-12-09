@@ -223,7 +223,7 @@ namespace OpenTavu.Plugins.Tests.Forecast
 
             Assert.Single(_h.Service.Rows("tavu_forecastsnapshot"));
             Assert.True((bool)outputs["Complete"]);
-            Assert.Contains("1 targets without a sales period skipped", (string)outputs["Summary"]);
+            Assert.Contains("1 target without a sales period skipped", (string)outputs["Summary"]);
         }
 
         [Fact]
@@ -288,6 +288,73 @@ namespace OpenTavu.Plugins.Tests.Forecast
             Assert.False((bool)first["Complete"]);
             Assert.True((bool)second["Complete"]);
             Assert.Equal(3, _h.Service.Rows("tavu_forecastsnapshot").Count());
+        }
+
+        // ----- Summary text: singular and plural, in the caller's UI language -----
+
+        private void CallerLanguage(int uiLanguage) =>
+            _h.Service.Seed(new Entity("usersettings") { ["systemuserid"] = _h.Context.InitiatingUserId, ["uilanguageid"] = uiLanguage });
+
+        [Fact]
+        public void English_summary_uses_the_singular_for_one()
+        {
+            UserTarget("No period", 1000m, 0m, 0m, period: Guid.Empty);
+            UserTarget("Ana Q4", 1000m, 300m, 200m);
+
+            ParameterCollection outputs = Run();
+
+            Assert.Equal("Forecast snapshot 2026-11-16: 0 sales periods created, 1 target, 1 snapshot and 1 cache row written, 1 target without a sales period skipped.",
+                outputs["Summary"]);
+        }
+
+        [Fact]
+        public void English_summary_with_every_count_at_one()
+        {
+            Assert.Equal("Forecast snapshot 2026-11-16: 1 sales period created, 1 target, 1 snapshot and 1 cache row written, 1 target without a sales period skipped.",
+                SnapshotPlugin.Summary(1033, "2026-11-16", 1, 1, 1, 1, 1, true));
+        }
+
+        [Fact]
+        public void English_summary_with_plurals_is_todays_text()
+        {
+            Assert.Equal("Forecast snapshot 2026-11-16: 8 sales periods created, 2 targets, 3 snapshots and 0 cache rows written, 2 targets without a sales period skipped. Not finished yet: call again to continue.",
+                SnapshotPlugin.Summary(1033, "2026-11-16", 8, 2, 3, 0, 2, false));
+        }
+
+        [Fact]
+        public void Spanish_caller_gets_the_spanish_summary()
+        {
+            CallerLanguage(3082);
+            UserTarget("No period", 1000m, 0m, 0m, period: Guid.Empty);
+            UserTarget("Ana Q4", 1000m, 300m, 200m);
+            UserTarget("Luis Q4", 1000m, 100m, 0m);
+
+            ParameterCollection outputs = Run();
+
+            Assert.Equal("Instantánea de pronóstico 2026-11-16: 0 periodos de venta creados, 2 objetivos, 2 instantáneas y 2 filas de caché guardadas, 1 objetivo sin periodo de venta omitido.",
+                outputs["Summary"]);
+            Assert.Equal(2, outputs["TargetsProcessed"]);
+            Assert.Equal(2, outputs["SnapshotsWritten"]);
+            Assert.Equal(2, outputs["CachesWritten"]);
+        }
+
+        [Fact]
+        public void Spanish_summary_with_every_count_at_one_and_the_not_finished_tail()
+        {
+            Assert.Equal("Instantánea de pronóstico 2026-11-16: 1 periodo de venta creado, 1 objetivo, 1 instantánea y 1 fila de caché guardadas, 1 objetivo sin periodo de venta omitido. Aún no termina: llame de nuevo para continuar.",
+                SnapshotPlugin.Summary(3082, "2026-11-16", 1, 1, 1, 1, 1, false));
+        }
+
+        [Fact]
+        public void Spanish_summary_not_finished_after_a_run_out_of_time()
+        {
+            CallerLanguage(3082);
+            for (int i = 0; i < 3; i++) UserTarget("T" + i, 1000m, 100m, 0m);
+
+            ParameterCollection outputs = Run(setup: p => p.Budget = TimeSpan.Zero);
+
+            Assert.False((bool)outputs["Complete"]);
+            Assert.EndsWith(". Aún no termina: llame de nuevo para continuar.", (string)outputs["Summary"]);
         }
     }
 }

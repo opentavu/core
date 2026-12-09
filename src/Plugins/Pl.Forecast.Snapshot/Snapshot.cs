@@ -28,7 +28,8 @@ namespace Pl.Forecast.Snapshot
     /// nothing), period elapsed is measured at 00:00 UTC of the run's day (so it is the same all day), and a target
     /// with no sales period is skipped and counted instead of failing the run.
     ///
-    /// Outputs: Summary (string), TargetsProcessed, SnapshotsWritten, CachesWritten (integers), Complete (boolean).
+    /// Outputs: Summary (string, in the caller's UI language: Spanish when it is 3082, else English), TargetsProcessed,
+    /// SnapshotsWritten, CachesWritten (integers), Complete (boolean).
     /// The call stops after <see cref="Budget"/> and answers Complete = false; calling again finishes the rest.
     /// </summary>
     /// <remarks>
@@ -249,9 +250,8 @@ namespace Pl.Forecast.Snapshot
                 }
             }
 
-            string summary = string.Format(CultureInfo.InvariantCulture,
-                "Forecast snapshot {0}: {1} sales periods created, {2} targets, {3} snapshots and {4} cache rows written, {5} targets without a sales period skipped.{6}",
-                dayText, periodsCreated, processed, snapshots, caches, skipped, complete ? string.Empty : " Not finished yet: call again to continue.");
+            int language = SummaryText.CallerLanguage(localContext.SystemService, localContext.PluginExecutionContext.InitiatingUserId);
+            string summary = Summary(language, dayText, periodsCreated, processed, snapshots, caches, skipped, complete);
             localContext.Trace(summary);
             ParameterCollection outputs = localContext.PluginExecutionContext.OutputParameters;
             outputs[OutSummary] = summary;
@@ -262,6 +262,30 @@ namespace Pl.Forecast.Snapshot
         }
 
         // ------------------------------------------------------------------ helpers
+
+        /// <summary>
+        /// The Summary output in the caller's UI language (<see cref="SummaryText.Spanish"/>, else English), every count
+        /// with a noun that agrees with it. <paramref name="dayText"/> is the run's day, yyyy-MM-dd.
+        /// </summary>
+        internal static string Summary(int language, string dayText, int periodsCreated, int processed, int snapshots, int caches,
+            int skipped, bool complete)
+        {
+            if (language == SummaryText.Spanish)
+                return "Instant\u00e1nea de pron\u00f3stico " + dayText + ": "
+                    + SummaryText.Count(periodsCreated, "periodo de venta creado", "periodos de venta creados") + ", "
+                    + SummaryText.Count(processed, "objetivo", "objetivos") + ", "
+                    + SummaryText.Count(snapshots, "instant\u00e1nea", "instant\u00e1neas") + " y "
+                    + SummaryText.Count(caches, "fila de cach\u00e9", "filas de cach\u00e9") + " guardadas, "
+                    + SummaryText.Count(skipped, "objetivo sin periodo de venta omitido", "objetivos sin periodo de venta omitidos") + "."
+                    + (complete ? string.Empty : " A\u00fan no termina: llame de nuevo para continuar.");
+            return "Forecast snapshot " + dayText + ": "
+                + SummaryText.Count(periodsCreated, "sales period", "sales periods") + " created, "
+                + SummaryText.Count(processed, "target", "targets") + ", "
+                + SummaryText.Count(snapshots, "snapshot", "snapshots") + " and "
+                + SummaryText.Count(caches, "cache row", "cache rows") + " written, "
+                + SummaryText.Count(skipped, "target without a sales period", "targets without a sales period") + " skipped."
+                + (complete ? string.Empty : " Not finished yet: call again to continue.");
+        }
 
         /// <summary>
         /// Creates the missing sales periods, as tavu_InitializeConfiguration Mode = periods does, with the system
