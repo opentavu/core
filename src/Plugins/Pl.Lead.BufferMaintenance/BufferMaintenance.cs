@@ -23,8 +23,9 @@ namespace Pl.Lead.BufferMaintenance
     /// tavu_daysinbuffer is therefore the days at the last change (decision B, 2026-10-31). When the run completes it
     /// stamps System Settings' tavu_dailyjobslastrun, which Verify Setup reads.
     ///
-    /// Outputs: Summary (string), LeadsUpdated, LeadsClosedStale (integers), Complete (boolean). The call stops after
-    /// <see cref="Budget"/> and answers Complete = false; calling again finishes the rest.
+    /// Outputs: Summary (string, in the caller's UI language: Spanish when it is 3082, else English), LeadsUpdated,
+    /// LeadsClosedStale (integers), Complete (boolean). The call stops after <see cref="Budget"/> and answers
+    /// Complete = false; calling again finishes the rest.
     /// </summary>
     /// <remarks>
     /// Registration: Custom API tavu_RunLeadBufferMaintenance (unbound action, execute privilege prvWritetavu_Lead),
@@ -141,15 +142,34 @@ namespace Pl.Lead.BufferMaintenance
             if (complete && settings != null)
                 localContext.SystemService.Update(new Entity(Settings, settings.Id) { [LastRun] = now });
 
-            string summary = string.Format(CultureInfo.InvariantCulture,
-                "Lead buffer: {0} leads moved to a new band, {1} closed as Stale (aging after {2} days, stale after {3}).{4}",
-                updated, closed, aging, stale, complete ? string.Empty : " Not finished yet: call again to continue.");
+            int language = SummaryText.CallerLanguage(localContext.SystemService, localContext.PluginExecutionContext.InitiatingUserId);
+            string summary = Summary(language, updated, closed, aging, stale, complete);
             localContext.Trace(summary);
             ParameterCollection outputs = localContext.PluginExecutionContext.OutputParameters;
             outputs[OutSummary] = summary;
             outputs[OutUpdated] = updated;
             outputs[OutClosed] = closed;
             outputs[OutComplete] = complete;
+        }
+
+        /// <summary>
+        /// The Summary output in the caller's UI language (<see cref="SummaryText.Spanish"/>, else English), every count
+        /// with a noun that agrees with it.
+        /// </summary>
+        internal static string Summary(int language, int updated, int closed, int aging, int stale, bool complete)
+        {
+            string staleText = stale.ToString(CultureInfo.InvariantCulture);
+            if (language == SummaryText.Spanish)
+                return "Bandeja de prospectos: " + SummaryText.Count(updated, "prospecto movido", "prospectos movidos")
+                    + " a otra banda, " + SummaryText.Count(closed, "cerrado", "cerrados")
+                    + " como Obsoleto (antig\u00fcedad despu\u00e9s de " + SummaryText.Count(aging, "d\u00eda", "d\u00edas")
+                    + ", obsoleto despu\u00e9s de " + staleText + ")."
+                    + (complete ? string.Empty : " A\u00fan no termina: llame de nuevo para continuar.");
+            return "Lead buffer: " + SummaryText.Count(updated, "lead", "leads")
+                + " moved to a new band, " + closed.ToString(CultureInfo.InvariantCulture)
+                + " closed as Stale (aging after " + SummaryText.Count(aging, "day", "days")
+                + ", stale after " + staleText + ")."
+                + (complete ? string.Empty : " Not finished yet: call again to continue.");
         }
 
         /// <summary>The flow's band for a lead <paramref name="days"/> days old.</summary>

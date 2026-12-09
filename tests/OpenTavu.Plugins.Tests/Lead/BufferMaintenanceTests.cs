@@ -192,5 +192,125 @@ namespace OpenTavu.Plugins.Tests.Lead
             Assert.True((bool)second["Complete"]);
             Assert.All(ids, id => Assert.Equal(Aging, BandOf(id)));
         }
+
+        // ----- Summary text: singular and plural, in the caller's UI language -----
+
+        /// <summary>A usersettings row for the harness's initiating user (or <paramref name="user"/>).</summary>
+        private void CallerLanguage(int? uiLanguage, Guid? user = null)
+        {
+            var row = new Entity("usersettings") { ["systemuserid"] = user ?? _h.Context.InitiatingUserId };
+            if (uiLanguage.HasValue) row["uilanguageid"] = uiLanguage.Value;
+            _h.Service.Seed(row);
+        }
+
+        private void SetDays(int aging, int stale) =>
+            _h.Service.Update(new Entity("tavu_systemsettings", _settings) { ["tavu_leadbufferagingdays"] = aging, ["tavu_leadbufferstaledays"] = stale });
+
+        [Fact]
+        public void English_summary_uses_the_singular_for_one()
+        {
+            SetDays(1, 14);
+            Lead(2);
+            Lead(15, AwaitingReview);
+
+            ParameterCollection outputs = Run();
+
+            Assert.Equal("Lead buffer: 1 lead moved to a new band, 1 closed as Stale (aging after 1 day, stale after 14).",
+                outputs["Summary"]);
+        }
+
+        [Fact]
+        public void English_summary_with_plurals_and_zero_is_todays_text()
+        {
+            Lead(10);
+            Lead(10);
+
+            ParameterCollection outputs = Run();
+
+            Assert.Equal("Lead buffer: 2 leads moved to a new band, 0 closed as Stale (aging after 7 days, stale after 14).",
+                outputs["Summary"]);
+        }
+
+        [Fact]
+        public void Spanish_caller_gets_the_spanish_summary()
+        {
+            CallerLanguage(3082);
+            Lead(10);
+            Lead(15, AwaitingReview);
+            Lead(20, AwaitingReview);
+
+            ParameterCollection outputs = Run();
+
+            Assert.Equal("Bandeja de prospectos: 1 prospecto movido a otra banda, 2 cerrados como Obsoleto (antigüedad después de 7 días, obsoleto después de 14).",
+                outputs["Summary"]);
+            Assert.Equal(1, outputs["LeadsUpdated"]);
+            Assert.Equal(2, outputs["LeadsClosedStale"]);
+        }
+
+        [Fact]
+        public void Spanish_summary_uses_the_singular_for_one_day()
+        {
+            CallerLanguage(3082);
+            SetDays(1, 14);
+            Lead(2);
+            Lead(15, AwaitingReview);
+
+            ParameterCollection outputs = Run();
+
+            Assert.Equal("Bandeja de prospectos: 1 prospecto movido a otra banda, 1 cerrado como Obsoleto (antigüedad después de 1 día, obsoleto después de 14).",
+                outputs["Summary"]);
+        }
+
+        [Theory]
+        [InlineData(1033)]
+        [InlineData(0)]
+        [InlineData(1036)]
+        [InlineData(null)]
+        public void A_caller_whose_ui_language_is_not_spanish_gets_english(int? uiLanguage)
+        {
+            CallerLanguage(uiLanguage);
+            CallerLanguage(3082, Guid.NewGuid());   // another user's Spanish setting does not count
+            Lead(10);
+
+            ParameterCollection outputs = Run();
+
+            Assert.StartsWith("Lead buffer: 1 lead moved to a new band,", (string)outputs["Summary"]);
+        }
+
+        [Fact]
+        public void Not_finished_tail_in_english_is_unchanged()
+        {
+            Lead(10);
+
+            ParameterCollection outputs = Run(setup: p => p.Budget = TimeSpan.Zero);
+
+            Assert.Equal("Lead buffer: 0 leads moved to a new band, 0 closed as Stale (aging after 7 days, stale after 14). Not finished yet: call again to continue.",
+                outputs["Summary"]);
+        }
+
+        [Fact]
+        public void Not_finished_tail_in_spanish()
+        {
+            CallerLanguage(3082);
+            Lead(10);
+
+            ParameterCollection outputs = Run(setup: p => p.Budget = TimeSpan.Zero);
+
+            Assert.False((bool)outputs["Complete"]);
+            Assert.Equal("Bandeja de prospectos: 0 prospectos movidos a otra banda, 0 cerrados como Obsoleto (antigüedad después de 7 días, obsoleto después de 14). Aún no termina: llame de nuevo para continuar.",
+                outputs["Summary"]);
+        }
+
+        [Fact]
+        public void The_summary_is_traced_and_the_language_read_writes_nothing()
+        {
+            CallerLanguage(3082);
+            Lead(10);
+
+            ParameterCollection outputs = Run();
+
+            Assert.Contains(_h.Trace, line => line.Contains((string)outputs["Summary"]));
+            Assert.Equal(new[] { "user Update tavu_lead", "system Update tavu_systemsettings" }, _h.WritesBy);
+        }
     }
 }

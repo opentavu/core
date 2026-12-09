@@ -22,7 +22,9 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\Plugins\Pl.Setup.Initialize\Pl.Setup.Initialize.csproj" />
     <ProjectReference Include="..\..\src\Plugins\Pl.Forecast.Snapshot\Pl.Forecast.Snapshot.csproj" />
-    <ProjectReference Include="..\..\src\Plugins\Pl.Lead.BufferMaintenance\Pl.Lead.BufferMaintenance.csproj" />
+    <!-- SummaryText (src/_Shared/Common) is linked into two plugin assemblies; the "buffer" alias picks one copy for
+         its own tests. "global" keeps every other type of the assembly visible as before. -->
+    <ProjectReference Include="..\..\src\Plugins\Pl.Lead.BufferMaintenance\Pl.Lead.BufferMaintenance.csproj" Aliases="global,buffer" />
   </ItemGroup>
 
   <ItemGroup>

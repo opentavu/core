@@ -57,6 +57,9 @@
     <Compile Include="..\..\_Shared\Common\LocalPluginContext.cs">
       <Link>Common\LocalPluginContext.cs</Link>
     </Compile>
+    <Compile Include="..\..\_Shared\Common\SummaryText.cs">
+      <Link>Common\SummaryText.cs</Link>
+    </Compile>
     <Compile Include="*.cs" Exclude="..\..\_Shared\Common\*.cs" />
   </ItemGroup>
 

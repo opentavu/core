@@ -11,6 +11,7 @@ similar managed code.
 | `OpenTavu.snk` | Strong-name key file used to sign all Dataverse assemblies. Shared so every OpenTavu assembly carries the same Public Key Token. |
 | `Common/PluginBase.cs` | Abstract base class for plugins (`IPlugin`). Handles service extraction, tracing, depth guard, error handling. |
 | `Common/LocalPluginContext.cs` | Context wrapper passed to each plugin's `ExecuteInternal`. |
+| `Common/SummaryText.cs` | Result text helpers: the caller's UI language (1033 or 3082, from user settings) and a count with a singular or plural noun. Linked into the daily jobs plugins (`Pl.Lead.BufferMaintenance`, `Pl.Forecast.Snapshot`). |
 | `Common/WorkflowActivityBase.cs` | (Planned) Abstract base class for Custom Workflow Activities (`CodeActivity`). Same plumbing pattern as `PluginBase` adapted to workflow context. |
 | `Common/LocalWorkflowContext.cs` | (Planned) Context wrapper for workflow activities. |
 
