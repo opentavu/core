@@ -4,7 +4,7 @@
 **AI embedded in the core workflow, not bolted on. MIT licensed. Deployed into your own Microsoft tenant.**
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![Release: v1.3.0](https://img.shields.io/badge/Release-v1.3.0-green.svg)](https://github.com/opentavu/core/releases/tag/v1.3.0)
+[![Release: v1.4.0](https://img.shields.io/badge/Release-v1.4.0-green.svg)](https://github.com/opentavu/core/releases/tag/v1.4.0)
 [![Platform: Power Platform](https://img.shields.io/badge/Platform-Microsoft%20Power%20Platform-742774.svg)]()
 [![AI: Provider-agnostic](https://img.shields.io/badge/AI-Provider--agnostic-0078D4.svg)]()
 [![Languages: EN | ES](https://img.shields.io/badge/UI-English%20%7C%20Espa%C3%B1ol-lightgrey.svg)]()
@@ -25,7 +25,7 @@ Opentavu is **not a hosted SaaS product**. There is no fee for the framework its
 
 ## Get started
 
-1. Download the managed solutions from the latest release: [**Opentavu v1.3.0**](https://github.com/opentavu/core/releases/tag/v1.3.0). The **Core** package is all you need to start; it installs needing only the Dataverse connection.
+1. Download the managed solutions from the latest release: [**Opentavu v1.4.0**](https://github.com/opentavu/core/releases/tag/v1.4.0). The **Core** package is all you need to start; it installs needing only the Dataverse connection.
 2. (Optional) Add the **OpenTavu Integrations** package when you want the flows that use email, Microsoft Forms, and OneDrive. Install Core first, then Integrations.
 3. Follow the [installation guide](docs/installation.md) (prerequisites, import, verification, upgrades).
 4. Follow the [configuration guide](docs/configuration.md) (AI wiring, system settings, security, SLA matrix, smoke test).
@@ -280,7 +280,9 @@ The pain points driving the AI design were validated through independent deep re
 
 **v1.3.0 (October 30, 2026) is the agent release.** The Lead Qualification Agent answers new leads on WhatsApp, qualifies them against the firm's own criteria and books the meeting in the chat; each firm configures it in its own Dataverse; Verify Setup checks it; and two scripts move a firm's configuration between environments. Validated with a clean install by the release smoke test.
 
-Known limitations are listed in the [release notes](https://github.com/opentavu/core/releases/tag/v1.3.0). Work continues on the roadmap and on hardening the live features across more tenants and clients.
+**v1.4.0 (December 2026) takes Core off Power Automate** (Decision 60: no capability depends on it). The daily forecast snapshot and lead buffer maintenance become two Custom APIs: the gateway runs them every day, and a firm without a gateway runs them with **Run daily jobs now** on System Settings or from its own scheduler. The two premium daily flows, which could be billed per run in a pay-as-you-go environment, leave Core. Verify Setup warns when the jobs have not run for two days. Validated with a clean install and an upgrade from v1.3.0 by the release smoke test, including the least-privilege check of the gateway's role.
+
+Known limitations are listed in the [release notes](https://github.com/opentavu/core/releases/tag/v1.4.0). Work continues on the roadmap and on hardening the live features across more tenants and clients.
 
 ---
 

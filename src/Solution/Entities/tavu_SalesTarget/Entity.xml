@@ -681,7 +681,7 @@
           </optionset>
           <displaynames>
             <displayname description="Status Reason" languagecode="1033" />
-            <displayname description="Razón para el estado" languagecode="3082" />
+            <displayname description="Motivo del estado" languagecode="3082" />
           </displaynames>
           <Descriptions>
             <Description description="Reason for the status of the Sales Target" languagecode="1033" />
